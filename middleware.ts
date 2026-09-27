@@ -1,30 +1,39 @@
-import {withAuth} from "next-auth/middleware";
+import { withAuth } from "next-auth/middleware";
 import { NextResponse } from "next/server";
 
 export default withAuth(
-    function middleware(){
+    function middleware() {
         return NextResponse.next();
     },
     {
         callbacks: {
-            authorized({req, token}){
+            authorized({ req, token }) {
                 const { pathname } = req.nextUrl;
-                if(
-                    pathname.startsWith("/api/auth") || 
-                    pathname === "/login" || 
-                    pathname === "/register"
-                ) 
-                return true;
 
-                if(pathname === "/" || pathname.startsWith("/api/videos")){
+                // Always allow auth routes and authentication pages
+                if (
+                    pathname.startsWith("/api/auth") ||
+                    pathname === "/login" ||
+                    pathname === "/register"
+                ) {
+                    return true;
+                }
+
+                // Public landing page and public video GET requests
+                if (
+                    pathname === "/" ||
+                    pathname === "/api/video" ||
+                    pathname.startsWith("/api/video")
+                ) {
                     return true;
                 }
 
                 return !!token;
-            }
-        }
+            },
+        },
     }
 );
+
 
 export const config = {
     matcher: [

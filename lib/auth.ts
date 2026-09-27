@@ -18,37 +18,39 @@ export const authOptions: NextAuthOptions = {
             password: {label: "Password", type: "password"}
         },
 
-        async authorize(credentials){
-            if(!credentials?.email || !credentials?.password){
-                throw new Error("Missing email or password");
+        async authorize(credentials) {
+            if (!credentials?.email || !credentials?.password) {
+                throw new Error("Please enter both email and password.");
             }
-            
+
             try {
                 await ConnectToDatabase();
-                const user = await User.findOne({email: credentials.email});
-                
-                if(!user){
-                    throw new Error("No user found with this");
+                const normalizedEmail = credentials.email.toLowerCase().trim();
+                const user = await User.findOne({ email: normalizedEmail });
+
+                if (!user) {
+                    throw new Error("No account found with this email.");
                 }
-                
+
                 const isValid = await bcrypt.compare(
                     credentials.password,
                     user.password
                 );
-                
-                if(!isValid){
-                    throw new Error("invalid password");
+
+                if (!isValid) {
+                    throw new Error("Invalid password. Please try again.");
                 }
 
                 return {
                     id: user._id.toString(),
-                    email: user.email
-                }
-            } catch (error) {
-                console.error("Auth error", error);
-                throw error;
+                    email: user.email,
+                };
+            } catch (error: any) {
+                console.error("Auth error:", error);
+                throw new Error(error?.message || "Authentication failed");
             }
         }
+
     })
   ],
 
