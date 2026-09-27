@@ -1,8 +1,19 @@
 import { getUploadAuthParams } from "@imagekit/next/server";
+import { authOptions } from "@/lib/auth";
+import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 
 export async function GET() {
     try {
+        const session = await getServerSession(authOptions);
+
+        if (!session?.user?.id) {
+            return NextResponse.json(
+                { error: "Unauthorized. Please sign in to upload files." },
+                { status: 401 }
+            );
+        }
+
         const privateKey = process.env.IMAGEKIT_PRIVATE_KEY;
         const publicKey = process.env.NEXT_PUBLIC_PUBLIC_KEY;
 
@@ -30,4 +41,4 @@ export async function GET() {
             { status: 500 }
         );
     }
-}
+}

@@ -67,6 +67,16 @@ export default function Home() {
   const [isMuted, setIsMuted] = useState(false);
   const modalVideoRef = useRef<HTMLVideoElement>(null);
 
+  const openUploadModal = () => {
+    if (!session?.user) {
+      toast.error("Please sign in to upload a video.");
+      window.location.href = "/login";
+      return;
+    }
+
+    setIsUploadModalOpen(true);
+  };
+
   // Clock effect
   useEffect(() => {
     const updateTime = () => {
@@ -173,26 +183,7 @@ export default function Home() {
       fetchVideos();
     } catch (error: any) {
       console.error("Video creation error:", error);
-      // If unauthorized, offer demo addition to local state
-      if (error?.message?.includes("Unauthorized") || error?.message?.includes("401")) {
-        const demoItem: IVideo = {
-          _id: Date.now().toString() as any,
-          title: videoTitle.trim(),
-          description: videoDescription.trim(),
-          videoUrl: finalVideoUrl,
-          thumbnailUrl: finalThumbnailUrl,
-          controls: true,
-        };
-        setVideos((prev) => [demoItem, ...prev]);
-        toast.success("Added to showcase preview! (Sign in to persist in MongoDB database)");
-        setIsUploadModalOpen(false);
-        setVideoTitle("");
-        setVideoDescription("");
-        setVideoUrl("");
-        setThumbnailUrl("");
-      } else {
-        toast.error(error?.message || "Failed to publish video.");
-      }
+      toast.error(error?.message || "Failed to publish video.");
     } finally {
       setIsSubmittingVideo(false);
     }
@@ -224,8 +215,8 @@ export default function Home() {
       {/* ========================================================================= */}
       {/* TOP NAVIGATION BAR */}
       {/* ========================================================================= */}
-      <header className="sticky top-0 z-50 w-full backdrop-blur-xl bg-[#070709]/80 border-b border-white/[0.06] transition-all">
-        <div className="max-w-[1520px] mx-auto px-6 lg:px-12 h-20 flex items-center justify-between">
+      <header className="fixed top-0 z-50 w-full backdrop-blur-xl bg-[#070709]/80 border-b border-white/[0.06] transition-all">
+        <div className="max-w-380 mx-auto px-6 lg:px-12 h-20 flex items-center justify-between">
           {/* Logo: kriti® */}
           <div className="flex items-center gap-4">
             <Link href="/" className="group flex items-baseline gap-1 focus:outline-none">
@@ -253,7 +244,7 @@ export default function Home() {
               Showreel
             </a>
             <button
-              onClick={() => setIsUploadModalOpen(true)}
+              onClick={openUploadModal}
               className="text-[#FF5A36] hover:text-[#ff7455] flex items-center gap-1 font-semibold transition-colors"
             >
               <Plus className="w-3.5 h-3.5" /> Upload Video
@@ -309,21 +300,21 @@ export default function Home() {
       {/* ========================================================================= */}
       {/* HERO SECTION — EXACT REPLICA OF THE REFERENCE IMAGE */}
       {/* ========================================================================= */}
-      <section className="relative min-h-[calc(100vh-80px)] flex flex-col justify-between max-w-[1520px] mx-auto px-6 lg:px-12 pt-8 pb-12 overflow-hidden">
+      <section className="relative min-h-[calc(100vh-80px)] flex flex-col justify-between max-w-380 mx-auto px-6 lg:px-12 pt-28 pb-12 overflow-hidden">
         {/* Top bar row inside hero */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start relative z-10">
           {/* Left Hero Content & Headline */}
           <div className="lg:col-span-8 flex flex-col pt-4">
             {/* Technical coordinate tag */}
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-8 h-[1px] bg-zinc-600" />
+              <div className="w-8 h-px bg-zinc-600" />
               <span className="text-xs font-mono tracking-widest text-zinc-500 uppercase">
                 // 00.01°
               </span>
             </div>
 
             {/* Sub-headline: Digital experiences that connect, scale and perform. */}
-            <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-[42px] font-normal tracking-tight text-zinc-100 max-w-2xl leading-[1.25] mb-2">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-[42px] font-normal tracking-tight text-zinc-100 max-w-2xl leading-tight mb-2">
               Digital experiences that connect, scale and perform
               <span className="text-[#FF5A36]">.</span>
             </h2>
@@ -405,7 +396,7 @@ export default function Home() {
               </button>
 
               <button
-                onClick={() => setIsUploadModalOpen(true)}
+                onClick={openUploadModal}
                 className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full border border-white/15 bg-white/[0.03] text-zinc-300 font-mono text-xs tracking-wider uppercase transition-all duration-300 hover:border-white/40 hover:text-white"
               >
                 <Plus className="w-3.5 h-3.5 text-[#FF5A36]" />
@@ -463,12 +454,14 @@ export default function Home() {
               alt="Kriti Studio Surreal Model with Blue Flowers"
               fill
               priority
-              className="object-cover object-center transform transition-transform duration-1000 group-hover:scale-105"
+              unoptimized
+              sizes="(max-width: 768px) 100vw, 896px"
+              className="z-0 object-cover object-center transform transition-transform duration-1000 group-hover:scale-105"
             />
 
             {/* Subtle Vignette & Gradient Overlays */}
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070709] via-transparent to-transparent opacity-80" />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#070709]/40 via-transparent to-[#070709]/40" />
+            <div className="pointer-events-none absolute inset-0 z-10 bg-linear-to-t from-[#070709] via-transparent to-transparent opacity-35" />
+            <div className="pointer-events-none absolute inset-0 z-10 bg-linear-to-r from-[#070709]/15 via-transparent to-[#070709]/15" />
 
             {/* In-Artwork Badge */}
             <div className="absolute bottom-6 left-6 z-10 flex items-center gap-3">
@@ -535,7 +528,7 @@ export default function Home() {
       {/* ========================================================================= */}
       {/* SECTION 2: LIVE AI VIDEO GALLERY (Connected to `/api/video`) */}
       {/* ========================================================================= */}
-      <section id="work" className="py-24 max-w-[1520px] mx-auto px-6 lg:px-12 border-t border-white/[0.06]">
+      <section id="work" className="py-24 max-w-380 mx-auto px-6 lg:px-12 border-t border-white/6">
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
           <div>
@@ -553,7 +546,7 @@ export default function Home() {
 
           <div className="flex items-center gap-3">
             <button
-              onClick={() => setIsUploadModalOpen(true)}
+              onClick={openUploadModal}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#FF5A36] text-white text-xs font-mono uppercase tracking-wider font-semibold hover:bg-[#ff6d4a] transition-all"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -566,15 +559,15 @@ export default function Home() {
         {loadingVideos ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="aspect-[16/10] rounded-2xl bg-white/[0.03] animate-pulse border border-white/5" />
+              <div key={i} className="aspect-16/10 rounded-2xl bg-white/3 animate-pulse border border-white/5" />
             ))}
           </div>
         ) : videos.length === 0 ? (
-          <div className="text-center py-20 border border-dashed border-white/10 rounded-2xl bg-white/[0.01]">
+          <div className="text-center py-20 border border-dashed border-white/10 rounded-2xl bg-white/1">
             <Film className="w-12 h-12 text-zinc-600 mx-auto mb-4" />
             <p className="text-zinc-400 font-mono text-sm">No videos found in repository.</p>
             <Button
-              onClick={() => setIsUploadModalOpen(true)}
+              onClick={openUploadModal}
               className="mt-4 rounded-full bg-[#FF5A36] text-white text-xs font-mono uppercase"
             >
               Upload the first AI Video

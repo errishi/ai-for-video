@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
     try {
         const session = await getServerSession(authOptions);
 
-        if (!session) {
+        if (!session?.user?.id) {
             return NextResponse.json(
                 { error: "Unauthorized. Please sign in to publish videos." },
                 { status: 401 }
@@ -75,19 +75,40 @@ export async function POST(request: NextRequest) {
 
         await ConnectToDatabase();
 
-        const body: IVideo = await request.json();
-        if (!body.title || !body.description || !body.videoUrl || !body.thumbnailUrl) {
+        const body: Partial<IVideo> = await request.json();
+        const title = typeof body.title === "string" ? body.title.trim() : "";
+        const description = typeof body.description === "string" ? body.description.trim() : "";
+        const videoUrl = typeof body.videoUrl === "string" ? body.videoUrl.trim() : "";
+        const thumbnailUrl = typeof body.thumbnailUrl === "string" ? body.thumbnailUrl.trim() : "";
+
+        if (!title || !description || !videoUrl || !thumbnailUrl) {
             return NextResponse.json(
                 { error: "Title, description, videoUrl, and thumbnailUrl are required." },
                 { status: 400 }
             );
         }
 
+        const isHttpUrl = (value: string) => {
+            try {
+                const url = new URL(value);
+                return url.protocol === "http:" || url.protocol === "https:";
+            } catch {
+                return false;
+            }
+        };
+
+        if (!isHttpUrl(videoUrl) || !isHttpUrl(thumbnailUrl)) {
+            return NextResponse.json(
+                { error: "Video and thumbnail URLs must use HTTP or HTTPS." },
+                { status: 400 }
+            );
+        }
+
         const videoData = {
-            title: body.title.trim(),
-            description: body.description.trim(),
-            videoUrl: body.videoUrl.trim(),
-            thumbnailUrl: body.thumbnailUrl.trim(),
+            title,
+            description,
+            videoUrl,
+            thumbnailUrl,
             controls: body.controls ?? true,
             transformation: {
                 height: body.transformation?.height ?? 1080,
@@ -106,4 +127,4 @@ export async function POST(request: NextRequest) {
             { status: 500 }
         );
     }
-}
+}
